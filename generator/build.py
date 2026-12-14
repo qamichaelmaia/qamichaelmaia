@@ -12,18 +12,75 @@ import datetime
 import html
 import json
 import os
+import math
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 T = json.loads((ROOT / "design/tokens.json").read_text(encoding="utf-8"))
 P = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
-OUT = ROOT / "assets"
+THEME = os.environ.get("THEME") or P.get("theme", "forest")
+OUT = Path(os.environ["OUT"]) if os.environ.get("OUT") else ROOT / "assets"
 CACHE = ROOT / "data/github.json"
-C, F, M = T["color"], T["font"], T["motion"]
+C, F, M = T["themes"][THEME], T["font"], T["motion"]
 R = T["radius"]
 G = T["space"]["gutter"]
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+# ---------------------------------------------------------------- cor
+# Cada tecnologia usa a cor da própria marca, "afinada" em OKLCH para a mesma luminosidade:
+# assim Playwright continua verde e TypeScript azul, mas todas convivem no mesmo tema.
+def _lin(c):
+    c /= 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _gam(c):
+    c = 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+    return max(0, min(255, round(c * 255)))
+
+
+def to_oklch(h):
+    r, g, b = (_lin(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
+    a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
+    bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    return L, math.hypot(a, bb), math.atan2(bb, a)
+
+
+def _rgb(L, Cc, H):
+    a, b = Cc * math.cos(H), Cc * math.sin(H)
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def tune(h, L, cmax):
+    _, c0, H = to_oklch(h)
+    c = min(c0, cmax)
+    while c > 0 and any(v < 0 or v > 1 for v in _rgb(L, c, H)):
+        c -= 0.004
+    return "#" + "".join(f"{_gam(v):02X}" for v in _rgb(L, max(c, 0), H))
+
+
+_TECH = {k.lower(): v for k, v in T["tech"].items()}
+
+
+def tech(name, fallback=None):
+    raw = _TECH.get(str(name).lower())
+    if not raw:
+        return fallback or C["muted"]
+    return tune(raw, C["tech_l"], C["tech_c"])
+
+
+DATA = [tech(n) for n in T["data-series"]]
 
 
 # ---------------------------------------------------------------- helpers
@@ -88,46 +145,73 @@ def svg(w, h, body, title, desc, css=""):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
         f'role="img" aria-labelledby="t d"><title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>'
-        f"<style>{BASE_CSS}{css}</style>{body}</svg>\n"
+        f"<style>{BASE_CSS}{DRIFT_CSS if 'drift' in body else ''}{css}</style>{body}</svg>\n"
     )
 
 
-def frame(w, h, fill=None, dots=False, rx=None):
+def glows(w, h, spots, rx=None, uid="g"):
+    """Manchas de luz coloridas (radial) atrás do conteúdo, derivando devagar."""
+    if not C["glow"] or not spots:
+        return ""
     rx = R["card"] if rx is None else rx
-    out = f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="{rx}" fill="{fill or C["forest"]}" stroke="{C["line"]}"/>'
+    defs, body = [], []
+    for k, (x, y, rad, col) in enumerate(spots):
+        defs.append(f'<radialGradient id="{uid}{k}"><stop offset="0" stop-color="{col}" stop-opacity="{C["glow"]}"/>'
+                    f'<stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient>')
+        body.append(f'<circle class="drift{k % 3}" cx="{x}" cy="{y}" r="{rad}" fill="url(#{uid}{k})"/>')
+    return (f'<defs>{"".join(defs)}<clipPath id="{uid}c"><rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="{rx}"/></clipPath></defs>'
+            f'<g clip-path="url(#{uid}c)">{"".join(body)}</g>')
+
+
+DRIFT_CSS = ("".join(
+    f".drift{k}{{animation:drift{k} {11 + k*3}s ease-in-out infinite alternate}}"
+    f"@keyframes drift{k}{{from{{transform:translate(0,0)}}to{{transform:translate({dx}px,{dy}px)}}}}"
+    for k, (dx, dy) in enumerate([(40, 18), (-36, -14), (24, -22)])))
+
+
+def frame(w, h, fill=None, dots=False, rx=None, spots=None):
+    rx = R["card"] if rx is None else rx
+    out = f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="{rx}" fill="{fill or C["surface"]}" stroke="{C["line"]}"/>'
     if dots:
         out = (
             '<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">'
-            f'<circle cx="2" cy="2" r="1.1" fill="{C["sage"]}"/></pattern>'
+            f'<circle cx="2" cy="2" r="1.1" fill="{C["muted"]}"/></pattern>'
             '<linearGradient id="fadeR" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
             '<stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient>'
             f'<mask id="dm"><rect width="{w}" height="{h}" fill="url(#fadeR)"/></mask></defs>'
             + out
             + f'<rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="{rx}" fill="url(#dots)" mask="url(#dm)"/>'
         )
+    if spots:
+        base_end = out.index("/>", out.index('<rect x=".5"')) + 2
+        out = out[:base_end] + glows(w, h, spots, rx) + out[base_end:]
     return out
 
 
+def sec_color(num):
+    return C["accent"] if int(num) == 0 else DATA[(int(num) - 1) % len(DATA)]
+
+
 def label(x, y, num, name, anchor="start"):
-    """Rótulo de seção: '02 — TELEMETRY'."""
+    """Rótulo de seção: '02 — TELEMETRY' (cada seção tem a sua cor)."""
     return (
         f'<text x="{x}" y="{y}" class="mono" font-size="{T["type-scale"]["label"]}" letter-spacing="2.2" '
-        f'fill="{C["peach"]}" text-anchor="{anchor}"><tspan font-weight="700">{num}</tspan>'
-        f'<tspan fill="{C["sage"]}"> — </tspan>{esc(name)}</text>'
+        f'fill="{sec_color(num)}" text-anchor="{anchor}"><tspan font-weight="700">{num}</tspan>'
+        f'<tspan fill="{C["muted"]}"> — </tspan>{esc(name)}</text>'
     )
 
 
 def meta(x, y, s, anchor="end", color=None):
     return (
         f'<text x="{x}" y="{y}" class="mono" font-size="11" letter-spacing="1" '
-        f'fill="{color or C["sage"]}" text-anchor="{anchor}">{esc(s)}</text>'
+        f'fill="{color or C["muted"]}" text-anchor="{anchor}">{esc(s)}</text>'
     )
 
 
 def check_icon(cx, cy, r=8, fill=None, stroke=None):
     s = r / 8
     return (
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill or C["sage"]}"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill or C["muted"]}"/>'
         f'<path d="M{cx-3.6*s:.1f} {cy+0.2*s:.1f}l{2.4*s:.1f} {2.4*s:.1f} {4.8*s:.1f}-{5*s:.1f}" '
         f'fill="none" stroke="{stroke or C["ink"]}" stroke-width="{1.9*s:.1f}" stroke-linecap="round" stroke-linejoin="round"/>'
     )
@@ -203,9 +287,9 @@ def pct(t, cyc):
     return f"{max(0.0, min(100.0, 100 * t / cyc)):.2f}%"
 
 
-def spinner(cx, cy, cls, r=6.5):
+def spinner(cx, cy, cls, r=6.5, color=None):
     return (
-        f'<g class="{cls}"><circle class="spin" cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{C["peach"]}" '
+        f'<g class="{cls}"><circle class="spin" cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{color or C["accent"]}" '
         f'stroke-width="2" stroke-linecap="round" stroke-dasharray="{r*1.6:.1f} {r*6.3:.1f}"/></g>'
     )
 
@@ -237,7 +321,7 @@ def odometer(x, y, value, size, delay, uid):
     css, out, cx, col = [], [], x, 0
     digits = [ch for ch in txt if ch.isdigit()]
     out.append(f'<defs><clipPath id="od{uid}"><rect x="{x-4}" y="{y-size*0.8:.1f}" width="{len(txt)*dw+12:.0f}" height="{size*0.95:.1f}"/></clipPath></defs>')
-    out.append(f'<g clip-path="url(#od{uid})" font-size="{size}" font-weight="800" fill="{C["cream"]}" style="font-variant-numeric:tabular-nums">')
+    out.append(f'<g clip-path="url(#od{uid})" font-size="{size}" font-weight="800" fill="{C["text"]}" style="font-variant-numeric:tabular-nums">')
     for ch in txt:
         if not ch.isdigit():
             out.append(f'<text x="{cx:.1f}" y="{y}">{ch}</text>')
@@ -262,42 +346,45 @@ def hero(data):
     h = P["hero"]
     CYC = 11.0
     css = [SPIN_CSS]
-    b = [frame(W, H, dots=True)]
+    b = [frame(W, H, dots=True, spots=[(120, 40, 260, tech("Playwright")), (430, 330, 240, tech("TypeScript")),
+                                       (820, 20, 220, tech("k6")), (700, 340, 200, C["accent"])])]
     # fundo de pontos se movendo devagar
     b[0] = b[0].replace(
         '<circle cx="2" cy="2" r="1.1"',
         '<animateTransform attributeName="patternTransform" type="translate" from="0 0" to="18 18" dur="7s" repeatCount="indefinite"/>'
         '<circle cx="2" cy="2" r="1.1"')
     b.append(
-        f'<g class="in"><circle class="pulse" cx="{G+5}" cy="56" r="4.5" fill="{C["peach"]}"/>'
-        f'<circle cx="{G+5}" cy="56" r="4.5" fill="none" stroke="{C["peach"]}" class="ring"/>'
-        f'<text x="{G+18}" y="60.5" class="mono" font-size="12.5" letter-spacing="2.6" fill="{C["peach"]}">{esc(h["eyebrow"])}</text></g>'
+        f'<g class="in"><circle class="pulse" cx="{G+5}" cy="56" r="4.5" fill="{C["accent"]}"/>'
+        f'<circle cx="{G+5}" cy="56" r="4.5" fill="none" stroke="{C["accent"]}" class="ring"/>'
+        f'<text x="{G+18}" y="60.5" class="mono" font-size="12.5" letter-spacing="2.6" fill="{C["accent"]}">{esc(h["eyebrow"])}</text></g>'
     )
     css.append(".ring{transform-box:fill-box;transform-origin:50% 50%;animation:ring 2.4s ease-out infinite}"
                + kf("ring", [("0%", "transform:scale(1);opacity:.9"), ("100%", "transform:scale(3.2);opacity:0")]))
     b.append(
         f'<g class="in" style="{d(.12)}"><text x="{G-3}" y="140" font-size="{T["type-scale"]["display"]}" font-weight="800" '
-        f'letter-spacing="-2.5" fill="{C["cream"]}">{esc(h["first_name"])}</text></g>'
+        f'letter-spacing="-2.5" fill="{C["text"]}">{esc(h["first_name"])}</text></g>'
     )
     last_w = text_w(h["last_name"], T["type-scale"]["display"], bold=True) - 2.5 * len(h["last_name"])
     b.append(
         f'<g class="in" style="{d(.22)}"><text x="{G-3}" y="210" font-size="{T["type-scale"]["display"]}" font-weight="800" '
-        f'letter-spacing="-2.5" fill="{C["cream"]}">{esc(h["last_name"])}<tspan class="dot" fill="{C["peach"]}">.</tspan></text></g>'
+        f'letter-spacing="-2.5" fill="{C["text"]}">{esc(h["last_name"])}<tspan class="dot" fill="{C["accent"]}">.</tspan></text></g>'
     )
     css.append(".dot{animation:pulse 1.6s steps(1) infinite}")
     # sublinhado que se desenha embaixo do sobrenome
-    b.append(f'<line class="uline" x1="{G}" x2="{G + last_w:.0f}" y1="224" y2="224" stroke="{C["peach"]}" stroke-width="3" stroke-linecap="round"/>')
+    stops = "".join(f'<stop offset="{k/(len(DATA)-1):.2f}" stop-color="{c}"/>' for k, c in enumerate(DATA))
+    b.append(f'<defs><linearGradient id="ug" x1="0" x2="1">{stops}</linearGradient></defs>'
+             f'<rect class="uline" x="{G}" y="222.5" width="{last_w:.0f}" height="3.5" rx="1.75" fill="url(#ug)"/>')
     css.append(".uline{transform-box:fill-box;transform-origin:0 50%;animation:grow 1s cubic-bezier(.6,0,.2,1) .7s both}")
     for i, line in enumerate(wrap(h["tagline"], 15.5, 360)):
         b.append(
             f'<g class="in" style="{d(.4 + i*.08)}"><text x="{G}" y="{256 + i*23}" font-size="15.5" '
-            f'fill="{C["cream-soft"]}">{esc(line)}</text></g>'
+            f'fill="{C["text-2"]}">{esc(line)}</text></g>'
         )
     x = G
     parts = []
     for item in h["meta"]:
-        parts.append(f'<rect x="{x}" y="297" width="6" height="6" fill="{C["peach"]}"/>')
-        parts.append(f'<text x="{x+13}" y="304" class="mono" font-size="11.5" letter-spacing=".6" fill="{C["sage-light"]}">{esc(item)}</text>')
+        parts.append(f'<rect x="{x}" y="297" width="6" height="6" fill="{DATA[len(parts)//2 % len(DATA)]}"/>')
+        parts.append(f'<text x="{x+13}" y="304" class="mono" font-size="11.5" letter-spacing=".6" fill="{C["muted-2"]}">{esc(item)}</text>')
         x += 13 + text_w(item, 11.5, mono=True) + 22
     b.append(f'<g class="in" style="{d(.6)}">{"".join(parts)}</g>')
 
@@ -314,9 +401,9 @@ def hero(data):
     t_end = 10.1
     # status no título: RUNNING / PASSED
     st_x = tx + 74
-    t.append(f'<text class="st1" x="{st_x}" y="{ty+25}" font-size="10" letter-spacing="1.5" fill="{C["peach"]}" '
+    t.append(f'<text class="st1" x="{st_x}" y="{ty+25}" font-size="10" letter-spacing="1.5" fill="{C["accent"]}" '
              f'style="font-family:{F["mono"]}">● RUNNING</text>')
-    t.append(f'<text class="st2" x="{st_x}" y="{ty+25}" font-size="10" letter-spacing="1.5" fill="{C["sage"]}" '
+    t.append(f'<text class="st2" x="{st_x}" y="{ty+25}" font-size="10" letter-spacing="1.5" fill="{C["muted"]}" '
              f'style="font-family:{F["mono"]}">✓ PASSED</text>')
     css.append(visible_between("st1", t_type0, t_done, CYC))
     css.append(kf("st2", [(f"0%,{pct(t_done, CYC)}", "opacity:0"), (f"{pct(t_done+.1, CYC)},100%", "opacity:1")])
@@ -326,41 +413,46 @@ def hero(data):
     cmd_w = text_w(h["command"], 12.5, mono=True)
     dyn.append(
         f'<defs><clipPath id="type"><rect class="type" x="{tx+36}" y="{cmd_y-14}" height="20" width="{cmd_w+6:.0f}"/></clipPath></defs>'
-        f'<text x="{tx+20}" y="{cmd_y}" class="mono" font-size="12.5" fill="{C["peach"]}">$</text>'
-        f'<text x="{tx+36}" y="{cmd_y}" class="mono" font-size="12.5" fill="{C["cream"]}" clip-path="url(#type)">{esc(h["command"])}</text>'
+        f'<text x="{tx+20}" y="{cmd_y}" class="mono" font-size="12.5" fill="{C["accent"]}">$</text>'
+        f'<text x="{tx+36}" y="{cmd_y}" class="mono" font-size="12.5" fill="{C["text"]}" clip-path="url(#type)">{esc(h["command"])}</text>'
     )
     css.append(kf("type", [(f"0%,{pct(t_type0, CYC)}", f"transform:scaleX(0);animation-timing-function:steps({len(h['command'])},end)"),
                            (f"{pct(t_type1, CYC)},100%", "transform:scaleX(1)")])
                + f".type{{transform-box:fill-box;transform-origin:0 50%;animation:type {CYC}s linear infinite}}")
     total = 0.0
-    for i, (name, secs) in enumerate(h["checks"]):
+    for i, (name, secs, tname) in enumerate(h["checks"]):
+        col = tech(tname)
+        head, _, tail = name.partition(" · ")
         y = cmd_y + 32 + i * 24
         total += float(secs.rstrip("s"))
         ts = t_run + i * step
         ta = ts + .45
         dyn.append(
-            f'<g class="rn{i}"><text x="{tx+44}" y="{y}" class="mono" font-size="12" fill="{C["cream"]}">{esc(name)}</text></g>'
-            + spinner(tx + 27, y - 4.5, f"sp{i}")
-            + f'<g class="ok{i}">{check_icon(tx+27, y-4.5, 7.5)}'
-            f'<text x="{tx+tw-20}" y="{y}" class="mono" font-size="11" fill="{C["sage"]}" text-anchor="end">{secs}</text></g>'
+            f'<g class="rn{i}"><text x="{tx+44}" y="{y}" class="mono" font-size="12" fill="{C["text"]}">'
+            f'<tspan fill="{col}" font-weight="700">{esc(head)}</tspan>{" · " + esc(tail) if tail else ""}</text></g>'
+            + spinner(tx + 27, y - 4.5, f"sp{i}", color=col)
+            + f'<g class="ok{i}">{check_icon(tx+27, y-4.5, 7.5, fill=col)}'
+            f'<text x="{tx+tw-20}" y="{y}" class="mono" font-size="11" fill="{C["muted"]}" text-anchor="end">{secs}</text></g>'
         )
         css.append(show_until_end(f"rn{i}", ts, CYC))
         css.append(visible_between(f"sp{i}", ts, ta, CYC))
         css.append(show_until_end(f"ok{i}", ta, CYC, dx=0))
     bar_y = ty + th - 42
     t.append(f'<rect x="{tx+20}" y="{bar_y}" width="{tw-40}" height="3" rx="1.5" fill="{C["line"]}"/>')
-    dyn.append(f'<rect class="bar" x="{tx+20}" y="{bar_y}" width="{tw-40}" height="3" rx="1.5" fill="{C["peach"]}"/>')
+    cstops = "".join(f'<stop offset="{k/(n-1):.2f}" stop-color="{tech(c[2])}"/>' for k, c in enumerate(h["checks"]))
+    dyn.append(f'<defs><linearGradient id="pg" x1="0" x2="1">{cstops}</linearGradient></defs>'
+               f'<rect class="bar" x="{tx+20}" y="{bar_y}" width="{tw-40}" height="3" rx="1.5" fill="url(#pg)"/>')
     css.append(kf("bar", [(f"0%,{pct(t_run, CYC)}", "transform:scaleX(0)"), (f"{pct(t_done, CYC)},100%", "transform:scaleX(1)")])
                + f".bar{{transform-box:fill-box;transform-origin:0 50%;animation:bar {CYC}s linear infinite}}")
     dyn.append(
-        f'<g class="sum"><text x="{tx+20}" y="{ty+th-18}" class="mono" font-size="12.5" font-weight="700" fill="{C["peach"]}">{n} passed'
-        f'<tspan font-weight="400" fill="{C["sage"]}">  0 failed · 0 flaky · {total:.1f}s</tspan></text></g>'
+        f'<g class="sum"><text x="{tx+20}" y="{ty+th-18}" class="mono" font-size="12.5" font-weight="700" fill="{C["accent"]}">{n} passed'
+        f'<tspan font-weight="400" fill="{C["muted"]}">  0 failed · 0 flaky · {total:.1f}s</tspan></text></g>'
     )
     css.append(show_until_end("sum", t_done + .2, CYC))
     t.append(f'<g class="tend">{"".join(dyn)}</g>')
     css.append(kf("tend", [(f"0%,{pct(t_end, CYC)}", "opacity:1"), (f"{pct(t_end+.5, CYC)},100%", "opacity:0")])
                + f".tend{{animation:tend {CYC}s linear infinite}}")
-    t.append(f'<rect class="blink" x="{tx+tw-30}" y="{ty+th-29}" width="8" height="14" fill="{C["cream"]}"/>')
+    t.append(f'<rect class="blink" x="{tx+tw-30}" y="{ty+th-29}" width="8" height="14" fill="{C["text"]}"/>')
     b.append("".join(t))
     desc = f'{h["first_name"]} {h["last_name"]} — {h["eyebrow"]}. {h["tagline"]}'
     return svg(W, H, "".join(b), f'{h["first_name"]} {h["last_name"]}', desc, "".join(css))
@@ -378,12 +470,14 @@ def about(data):
            ".box{transform-box:fill-box;transform-origin:50% 50%;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}"
            + kf("pop", [("from", "transform:scale(.4);opacity:0"), ("to", "transform:none;opacity:1")])]
     # barra vertical que "lê" a bio
-    b.append(f'<rect class="grow2" x="{G-16}" y="{y0-16}" width="2.5" height="{len(lines)*25+2}" rx="1" fill="{C["peach"]}"/>')
+    vstops = "".join(f'<stop offset="{k/(len(DATA)-1):.2f}" stop-color="{c}"/>' for k, c in enumerate(DATA))
+    b.append(f'<defs><linearGradient id="vg" x1="0" x2="0" y1="0" y2="1">{vstops}</linearGradient></defs>'
+             f'<rect class="grow2" x="{G-16}" y="{y0-16}" width="3" height="{len(lines)*25+2}" rx="1.5" fill="url(#vg)"/>')
     css.append(".grow2{transform-box:fill-box;transform-origin:50% 0;animation:growy 1.6s cubic-bezier(.6,0,.2,1) .2s both}"
                + kf("growy", [("from", "transform:scaleY(0)"), ("to", "transform:none")]))
     for i, line in enumerate(lines):
         b.append(
-            f'<g class="in" style="{d(.15 + i*.12)}"><text x="{G}" y="{y0 + i*25}" font-size="15" fill="{C["cream"]}">{esc(line)}</text></g>'
+            f'<g class="in" style="{d(.15 + i*.12)}"><text x="{G}" y="{y0 + i*25}" font-size="15" fill="{C["text"]}">{esc(line)}</text></g>'
         )
     fx = 520
     b.append(f'<line x1="{fx-28}" x2="{fx-28}" y1="{y0-16}" y2="{y0 + len(a["focus"])*30 - 18}" stroke="{C["line"]}"/>')
@@ -392,9 +486,9 @@ def about(data):
         y = y0 + 26 + i * 30
         dl = .5 + i * .22
         b.append(
-            f'<rect class="box" style="{d(dl)}" x="{fx}" y="{y-12}" width="15" height="15" rx="4" fill="none" stroke="{C["sage"]}" stroke-width="1.3"/>'
-            f'<path class="chk" style="{d(dl+.2)}" pathLength="1" d="M{fx+3.5} {y-4.5}l3 3 5-5.5" fill="none" stroke="{C["peach"]}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
-            f'<g class="in" style="{d(dl+.1)}"><text x="{fx+26}" y="{y}" font-size="14" fill="{C["cream-soft"]}">{esc(f)}</text></g>'
+            f'<rect class="box" style="{d(dl)}" x="{fx}" y="{y-12}" width="15" height="15" rx="4" fill="none" stroke="{DATA[i % len(DATA)]}" stroke-width="1.3"/>'
+            f'<path class="chk" style="{d(dl+.2)}" pathLength="1" d="M{fx+3.5} {y-4.5}l3 3 5-5.5" fill="none" stroke="{DATA[i % len(DATA)]}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<g class="in" style="{d(dl+.1)}"><text x="{fx+26}" y="{y}" font-size="14" fill="{C["text-2"]}">{esc(f)}</text></g>'
         )
     qy = H - 34
     b.append(f'<line class="grow" style="{d(1.6)}" x1="{G}" x2="{W-G}" y1="{qy-30}" y2="{qy-30}" stroke="{C["line"]}" stroke-dasharray="2 5"/>')
@@ -402,8 +496,8 @@ def about(data):
     b.append(f'<defs><clipPath id="q"><rect class="qtype" x="{G}" y="{qy-20}" width="{qw + 220:.0f}" height="30"/></clipPath></defs>')
     css.append(f".qtype{{transform-box:fill-box;transform-origin:0 50%;animation:grow 2.2s steps({len(a['quote'])}) 1.9s both}}")
     b.append(
-        f'<g clip-path="url(#q)"><text x="{G}" y="{qy}" class="serif" font-size="15.5" fill="{C["sage-light"]}">“{esc(a["quote"])}”'
-        f'<tspan class="mono" font-style="normal" font-size="11" fill="{C["sage"]}" dx="12">— {esc(a["quote_author"]).upper()}</tspan></text></g>'
+        f'<g clip-path="url(#q)"><text x="{G}" y="{qy}" class="serif" font-size="15.5" fill="{C["muted-2"]}">“{esc(a["quote"])}”'
+        f'<tspan class="mono" font-style="normal" font-size="11" fill="{C["muted"]}" dx="12">— {esc(a["quote_author"]).upper()}</tspan></text></g>'
     )
     return svg(W, H, "".join(b), "About", a["bio"] + " Focus: " + "; ".join(a["focus"]), "".join(css))
 
@@ -423,8 +517,8 @@ def smooth_path(pts):
 def stats(data):
     W, H = 850, 432
     css = []
-    b = [frame(W, H), label(G, 54, "02", "TELEMETRY")]
-    b.append(f'<circle class="pulse" cx="{W-G-len("LIVE · SYNCED " + data["synced"])*(11*0.61+1)-12:.0f}" cy="50" r="3.5" fill="{C["peach"]}"/>')
+    b = [frame(W, H, spots=[(40, 120, 230, DATA[0]), (850, 430, 260, DATA[2])]), label(G, 54, "02", "TELEMETRY")]
+    b.append(f'<circle class="pulse" cx="{W-G-len("LIVE · SYNCED " + data["synced"])*(11*0.61+1)-12:.0f}" cy="50" r="3.5" fill="{C["accent"]}"/>')
     b.append(meta(W - G, 54, f"LIVE · SYNCED {data['synced']}"))
     metrics = [
         (data["repos"], "PUBLIC REPOS"),
@@ -437,10 +531,11 @@ def stats(data):
         x = G + i * cw
         if i:
             b.append(f'<line x1="{x-24:.0f}" x2="{x-24:.0f}" y1="92" y2="160" stroke="{C["line"]}"/>')
+        b.append(f'<rect class="grow" style="{d(.2 + i*.15)}" x="{x:.0f}" y="84" width="26" height="4" rx="2" fill="{DATA[i]}"/>')
         num, ncss = odometer(x, 136, v, T["type-scale"]["metric"], .2 + i * .15, i)
         b.append(num)
         css.append(ncss)
-        b.append(f'<g class="in" style="{d(.3 + i*.15)}"><text x="{x:.0f}" y="160" class="mono" font-size="10.5" letter-spacing="1.4" fill="{C["sage"]}">{lab}</text></g>')
+        b.append(f'<g class="in" style="{d(.3 + i*.15)}"><text x="{x:.0f}" y="160" class="mono" font-size="10.5" letter-spacing="1.4" fill="{DATA[i]}">{lab}</text></g>')
     b.append(f'<line x1="{G}" x2="{W-G}" y1="192" y2="192" stroke="{C["line"]}" stroke-dasharray="2 5"/>')
 
     # --- gráfico de contribuições (52 semanas): linha que se desenha + ponto que percorre
@@ -455,26 +550,29 @@ def stats(data):
             gy = cy1 - k * (cy1 - cy0) / 2
             b.append(f'<line x1="{cx0}" x2="{cx1}" y1="{gy:.0f}" y2="{gy:.0f}" stroke="{C["line"]}" stroke-dasharray="{"0" if k == 0 else "2 5"}"/>')
         b.append(
-            '<defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1">'
-            f'<stop offset="0" stop-color="{C["peach"]}" stop-opacity=".35"/><stop offset="1" stop-color="{C["peach"]}" stop-opacity="0"/></linearGradient>'
+            '<defs><linearGradient id="hg" x1="0" x2="1">'
+            + "".join(f'<stop offset="{k/(len(DATA)-1):.2f}" stop-color="{c}"/>' for k, c in enumerate(DATA)) + '</linearGradient>'
+            '<linearGradient id="vfade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/>'
+            '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+            f'<mask id="am"><rect x="{cx0}" y="{cy0-10}" width="{cx1-cx0}" height="{cy1-cy0+10}" fill="url(#vfade)"/></mask>'
             f'<clipPath id="reveal"><rect class="reveal" x="{cx0}" y="{cy0-30}" width="{cx1-cx0+8}" height="{cy1-cy0+32}"/></clipPath></defs>'
         )
         css.append(".reveal{transform-box:fill-box;transform-origin:0 50%;animation:grow 2.2s cubic-bezier(.5,0,.3,1) .6s both}")
-        b.append(f'<g clip-path="url(#reveal)"><path d="{line}L{cx1} {cy1}L{cx0} {cy1}Z" fill="url(#area)"/>'
-                 f'<path id="cline" d="{line}" fill="none" stroke="{C["peach"]}" stroke-width="2.2" stroke-linejoin="round"/></g>')
+        b.append(f'<g clip-path="url(#reveal)"><path d="{line}L{cx1} {cy1}L{cx0} {cy1}Z" fill="url(#hg)" mask="url(#am)"/>'
+                 f'<path id="cline" d="{line}" fill="none" stroke="url(#hg)" stroke-width="2.4" stroke-linejoin="round"/></g>')
         # ponto que corre pela linha (SMIL), com rastro
         b.append(
             f'<g opacity="0"><set attributeName="opacity" to="1" begin="2.9s" fill="freeze"/>'
-            f'<circle r="9" fill="{C["peach"]}" opacity=".22"><animateMotion dur="7s" begin="2.9s" repeatCount="indefinite" path="{line}"/></circle>'
-            f'<circle r="4" fill="{C["cream"]}" stroke="{C["peach"]}" stroke-width="2"><animateMotion dur="7s" begin="2.9s" repeatCount="indefinite" path="{line}"/></circle></g>'
+            f'<circle r="9" fill="{C["accent"]}" opacity=".22"><animateMotion dur="7s" begin="2.9s" repeatCount="indefinite" path="{line}"/></circle>'
+            f'<circle r="4" fill="{C["text"]}" stroke="{C["accent"]}" stroke-width="2"><animateMotion dur="7s" begin="2.9s" repeatCount="indefinite" path="{line}"/></circle></g>'
         )
         im = max(range(len(weeks)), key=lambda i: weeks[i][1])
         px, py = pts[im]
         near = px > cx1 - 60
         lx, ly_, anchor = (px - 10, py + 4, "end") if near else (px, py - 12, "middle")
         b.append(
-            f'<g class="pk"><circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{C["peach"]}"/>'
-            f'<text x="{lx:.1f}" y="{ly_:.1f}" class="mono" font-size="10.5" fill="{C["cream"]}" text-anchor="{anchor}">PEAK {weeks[im][1]}</text></g>'
+            f'<g class="pk"><circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{C["accent"]}"/>'
+            f'<text x="{lx:.1f}" y="{ly_:.1f}" class="mono" font-size="10.5" fill="{C["text"]}" text-anchor="{anchor}">PEAK {weeks[im][1]}</text></g>'
         )
         css.append(".pk{transform-box:fill-box;transform-origin:50% 100%;animation:pop .5s cubic-bezier(.3,1.6,.5,1) 2.7s both}"
                    + kf("pop", [("from", "transform:scale(.3);opacity:0"), ("to", "transform:none;opacity:1")]))
@@ -483,7 +581,7 @@ def stats(data):
             m = int(dt[5:7])
             if m != last_m and i < len(weeks) - 2:
                 if last_m is not None and m % 2 == 1:
-                    b.append(f'<text x="{pts[i][0]:.0f}" y="398" class="mono" font-size="10" fill="{C["sage"]}" text-anchor="middle">{MONTHS[m-1].upper()}</text>')
+                    b.append(f'<text x="{pts[i][0]:.0f}" y="398" class="mono" font-size="10" fill="{C["muted"]}" text-anchor="middle">{MONTHS[m-1].upper()}</text>')
                 last_m = m
         b.append(meta(cx1, 228, f"{sum(v for _, v in weeks)} IN 12 MONTHS"))
 
@@ -499,7 +597,7 @@ def stats(data):
     if rest:
         top.append(("Other", rest))
     total = sum(v for _, v in top) or 1
-    pal = T["data-palette"]
+    pal = [tech(l, DATA[k % len(DATA)]) if l != "Other" else C["muted"] for k, (l, _) in enumerate(top)]
     vx = 524
     b.append(f'<line x1="{vx}" x2="{vx}" y1="212" y2="404" stroke="{C["line"]}"/>')
     b.append(meta(vx + 30, 228, "LANGUAGES · BY REPO", anchor="start"))
@@ -535,14 +633,14 @@ def stats(data):
         css.append(kf(lname, lstops) + f".{lname}{{animation:{lname} {LCYC}s linear 2.4s infinite}}")
         short = lang if len(lang) <= 12 else lang[:11] + "…"
         b.append(
-            f'<g class="{cname}"><text x="{dcx}" y="{dcy+4}" font-size="22" font-weight="800" fill="{C["cream"]}" text-anchor="middle">{frac:.0f}%</text>'
-            f'<text x="{dcx}" y="{dcy+20}" font-size="10.5" fill="{C["sage-light"]}" text-anchor="middle">{esc(short)}</text></g>'
+            f'<g class="{cname}"><text x="{dcx}" y="{dcy+4}" font-size="22" font-weight="800" fill="{C["text"]}" text-anchor="middle">{frac:.0f}%</text>'
+            f'<text x="{dcx}" y="{dcy+20}" font-size="10.5" fill="{C["muted-2"]}" text-anchor="middle">{esc(short)}</text></g>'
         )
         ly = 262 + i * 23
         b.append(
             f'<g class="{lname}"><g class="in" style="{d(1.0 + i*.08)}"><circle cx="674" cy="{ly-4}" r="4" fill="{pal[i % len(pal)]}"/>'
-            f'<text x="686" y="{ly}" font-size="12.5" fill="{C["cream"]}">{esc(lang)}</text>'
-            f'<text x="{W-G}" y="{ly}" class="mono" font-size="11" fill="{C["sage"]}" text-anchor="end">{frac:.0f}%</text></g></g>'
+            f'<text x="686" y="{ly}" font-size="12.5" fill="{C["text"]}">{esc(lang)}</text>'
+            f'<text x="{W-G}" y="{ly}" class="mono" font-size="11" fill="{C["muted"]}" text-anchor="end">{frac:.0f}%</text></g></g>'
         )
         start += frac
     desc = ", ".join(f"{lab.lower()}: {v}" for v, lab in metrics) + ". Languages: " + ", ".join(
@@ -558,7 +656,7 @@ def stack(data):
         pills, x, line = [], px0, 0
         for item in grp["items"]:
             core = item in grp["core"]
-            w = text_w(item, 13, bold=core) + 30
+            w = text_w(item, 13, bold=core) + (30 if core else 40)
             if x + w > px1:
                 x, line = px0, line + 1
             pills.append((item, core, x, y + line * (ph + lgap), w))
@@ -573,7 +671,7 @@ def stack(data):
     n_tools = sum(len(g["items"]) for g in P["stack"])
     b = [frame(W, H), label(G, 54, "03", "TOOLKIT")]
     b.append(
-        f'<g><rect x="{W-G-262}" y="44" width="11" height="11" rx="3" fill="{C["peach"]}"/>'
+        f'<g><rect x="{W-G-262}" y="44" width="11" height="11" rx="3" fill="{C["accent"]}"/>'
         f'{meta(W-G-245, 54, "DAILY DRIVER", anchor="start")}'
         f'<rect x="{W-G-132}" y="44" width="11" height="11" rx="3" fill="none" stroke="{C["line-strong"]}"/>'
         f'{meta(W-G-115, 54, "IN THE KIT", anchor="start")}</g>'
@@ -585,10 +683,10 @@ def stack(data):
     t0, t1 = .3, 6.3
     b.append(
         '<defs><linearGradient id="scan" x1="0" x2="0" y1="0" y2="1">'
-        f'<stop offset="0" stop-color="{C["peach"]}" stop-opacity="0"/><stop offset=".5" stop-color="{C["peach"]}" stop-opacity=".12"/>'
-        f'<stop offset="1" stop-color="{C["peach"]}" stop-opacity="0"/></linearGradient></defs>'
+        f'<stop offset="0" stop-color="{C["accent"]}" stop-opacity="0"/><stop offset=".5" stop-color="{C["accent"]}" stop-opacity=".12"/>'
+        f'<stop offset="1" stop-color="{C["accent"]}" stop-opacity="0"/></linearGradient></defs>'
         f'<g class="scan"><rect x="{G-16}" y="{y_top-24}" width="{W-2*G+32}" height="48" fill="url(#scan)"/>'
-        f'<line x1="{G-16}" x2="{W-G+16}" y1="{y_top}" y2="{y_top}" stroke="{C["peach"]}" stroke-opacity=".55"/></g>'
+        f'<line x1="{G-16}" x2="{W-G+16}" y1="{y_top}" y2="{y_top}" stroke="{C["accent"]}" stroke-opacity=".55"/></g>'
     )
     css.append(kf("scan", [("0%", "transform:translateY(0);opacity:0"), (pct(t0, CYC), "transform:translateY(0);opacity:1"),
                            (pct(t1, CYC), f"transform:translateY({span}px);opacity:1"),
@@ -600,20 +698,22 @@ def stack(data):
             b.append(f'<line x1="{G}" x2="{W-G}" y1="{ry-11}" y2="{ry-11}" stroke="{C["line"]}" stroke-dasharray="2 5"/>')
         tc_ = t0 + ((ry + rh / 2) - y_top) / span * (t1 - t0)
         iy = ry + 15
-        b.append(spinner(G + 7, iy, f"ssp{ri}", r=6))
-        b.append(f'<g class="sok{ri}">{check_icon(G + 7, iy, 7)}</g>')
+        gcol = tech(pills[0][0], DATA[ri % len(DATA)])
+        b.append(spinner(G + 7, iy, f"ssp{ri}", r=6, color=gcol))
+        b.append(f'<g class="sok{ri}">{check_icon(G + 7, iy, 7, fill=gcol)}</g>')
         css.append(visible_between(f"ssp{ri}", tc_ - .45, tc_, CYC))
         css.append(kf(f"sok{ri}", [(f"0%,{pct(tc_, CYC)}", "opacity:0"), (f"{pct(tc_ + .1, CYC)},{pct(8.3, CYC)}", "opacity:1"),
                                    (f"{pct(8.7, CYC)},100%", "opacity:0")]) + f".sok{ri}{{animation:sok{ri} {CYC}s linear infinite}}")
         b.append(
-            f'<g class="in" style="{d(.05 + ri*.05)}"><text x="{G+24}" y="{ry+19}" class="mono" font-size="11" letter-spacing="1.6" fill="{C["sage"]}">'
+            f'<g class="in" style="{d(.05 + ri*.05)}"><text x="{G+24}" y="{ry+19}" class="mono" font-size="11" letter-spacing="1.6" fill="{gcol}">'
             f'{esc(name.upper())}</text></g>'
         )
         # pílulas "daily driver" acendem quando o scanner passa
         for item, core, x, py, w in pills:
-            fill = C["peach"] if core else "none"
-            stroke = C["peach"] if core else C["line-strong"]
-            tc = C["ink"] if core else C["cream"]
+            tcol = tech(item, gcol)
+            fill = tcol if core else C["surface-2"]
+            stroke = tcol
+            tc = C["ink"] if core else C["text"]
             fw = "650" if core else "400"
             glow = ""
             if core:
@@ -621,11 +721,12 @@ def stack(data):
                 css.append(kf(gname, [(f"0%,{pct(tc_, CYC)}", "opacity:0;transform:scale(1)"), (pct(tc_ + .08, CYC), "opacity:.6;transform:scale(1)"),
                                       (f"{pct(tc_ + .9, CYC)},100%", "opacity:0;transform:scale(1.25,1.6)")])
                            + f".{gname}{{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:{gname} {CYC}s ease-out infinite}}")
-                glow = f'<rect class="{gname}" x="{x:.1f}" y="{py}" width="{w:.1f}" height="{ph}" rx="{R["pill"]+1}" fill="none" stroke="{C["peach"]}" stroke-width="1.5"/>'
+                glow = f'<rect class="{gname}" x="{x:.1f}" y="{py}" width="{w:.1f}" height="{ph}" rx="{R["pill"]+1}" fill="none" stroke="{tcol}" stroke-width="1.5"/>'
+            dot = "" if core else f'<circle cx="{x+13:.1f}" cy="{py+ph/2}" r="3.2" fill="{tcol}"/>'
             b.append(
                 f'<g class="pop" style="{d(.15 + k*.035)}">{glow}<rect x="{x:.1f}" y="{py}" width="{w:.1f}" height="{ph}" rx="{R["pill"]+1}" '
-                f'fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>'
-                f'<text x="{x + w/2:.1f}" y="{py+19.5}" font-size="13" font-weight="{fw}" fill="{tc}" text-anchor="middle">{esc(item)}</text></g>'
+                f'fill="{fill}" stroke="{stroke}" stroke-width="1.2" stroke-opacity="{1 if core else .5}"/>{dot}'
+                f'<text x="{x + w/2 + (0 if core else 5):.1f}" y="{py+19.5}" font-size="13" font-weight="{fw}" fill="{tc}" text-anchor="middle">{esc(item)}</text></g>'
             )
             k += 1
     desc = "; ".join(f'{g["group"]}: {", ".join(g["items"])}' for g in P["stack"])
@@ -636,9 +737,9 @@ def section(num, name, right):
     W, H = 850, 76
     lw = text_w(f"{num} — {name}", T["type-scale"]["label"], mono=True) + len(f"{num} — {name}") * 2.2
     x1, x2 = G + lw + 18, W - G - text_w(right, 11, mono=True) - len(right) - 18
-    b = [frame(W, H), label(G, 44, num, name), meta(W - G, 44, right)]
+    b = [frame(W, H, spots=[(W, 38, 200, sec_color(num))]), label(G, 44, num, name), meta(W - G, 44, right)]
     b.append(f'<line class="grow" style="{d(.2)}" x1="{x1:.0f}" x2="{x2:.0f}" y1="40" y2="40" stroke="{C["line-strong"]}" stroke-dasharray="2 5"/>')
-    b.append(f'<circle class="run" cx="{x1:.0f}" cy="40" r="3.5" fill="{C["peach"]}"/>')
+    b.append(f'<circle class="run" cx="{x1:.0f}" cy="40" r="3.5" fill="{sec_color(num)}"/>')
     css = (kf("run", [("0%", "transform:translateX(0);opacity:0"), ("10%", "opacity:1"), ("85%", "opacity:1"),
                       ("100%", f"transform:translateX({x2-x1:.0f}px);opacity:0")])
            + ".run{opacity:0;animation:run 3.6s cubic-bezier(.5,0,.5,1) 1s infinite}")
@@ -651,35 +752,36 @@ def project_card(i, p, data):
         print(f"aviso: descrição de {p['repo']} passa de 2 linhas e foi cortada")
     info = data["repo_info"].get(p["repo"], {})
     lang = info.get("language") or p.get("language") or "—"
-    b = [frame(W, H, rx=18)]
+    acc = tech(p.get("accent") or (p.get("tags") or ["?"])[0], C["accent"])
+    b = [frame(W, H, rx=18, spots=[(W - 10, 10, 190, acc)])]
     # luz que percorre a borda do card (fora de fase entre os cards)
-    b.append(f'<rect class="trace" x=".5" y=".5" width="{W-1}" height="{H-1}" rx="18" fill="none" stroke="{C["peach"]}" '
-             f'stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="10 90"/>')
+    b.append(f'<rect class="trace" x=".5" y=".5" width="{W-1}" height="{H-1}" rx="18" fill="none" stroke="{acc}" '
+             f'stroke-width="1.8" stroke-linecap="round" pathLength="100" stroke-dasharray="10 90"/>')
     css = (kf("trace", [("from", "stroke-dashoffset:100"), ("to", "stroke-dashoffset:0")])
            + f".trace{{animation:trace 9s linear {-i*1.5:.1f}s infinite}}"
            + ".tl{transform-box:fill-box;transform-origin:0 50%;animation:grow .9s cubic-bezier(.6,0,.2,1) .35s both}"
            + ".nud{animation:nud 2.4s ease-in-out infinite}"
            + kf("nud", [("0%,60%,100%", "transform:none"), ("75%", "transform:translate(3px,-3px)")]))
-    b.append(f'<text x="26" y="42" class="mono" font-size="12" font-weight="700" letter-spacing="1.5" fill="{C["peach"]}">{i:02d}</text>')
-    b.append(f'<circle class="pulse" cx="{W-26-len(lang)*11*0.66-10:.0f}" cy="38" r="4" fill="{C["sage"]}"/>')
-    b.append(meta(W - 26, 42, lang))
+    b.append(f'<text x="26" y="42" class="mono" font-size="12" font-weight="700" letter-spacing="1.5" fill="{acc}">{i:02d}</text>')
+    b.append(f'<circle class="pulse" cx="{W-26-len(lang)*11*0.66-10:.0f}" cy="38" r="4" fill="{tech(lang)}"/>')
+    b.append(meta(W - 26, 42, lang, color=tech(lang)))
     tw_ = text_w(p["title"], T["type-scale"]["title"], bold=True) - .4 * len(p["title"])
     b.append(
         f'<g class="in" style="{d(.05)}"><text x="26" y="80" font-size="{T["type-scale"]["title"]}" font-weight="750" '
-        f'letter-spacing="-.4" fill="{C["cream"]}">{esc(p["title"])}</text></g>'
-        f'<rect class="tl" x="26" y="88" width="{min(tw_, 40):.0f}" height="2.5" rx="1" fill="{C["peach"]}"/>'
+        f'letter-spacing="-.4" fill="{C["text"]}">{esc(p["title"])}</text></g>'
+        f'<rect class="tl" x="26" y="88" width="{min(tw_, 40):.0f}" height="2.5" rx="1" fill="{acc}"/>'
     )
     for j, line in enumerate(wrap(p["description"], 13.5, W - 52)[:2]):
         b.append(
-            f'<g class="in" style="{d(.2 + j*.08)}"><text x="26" y="{116 + j*20}" font-size="13.5" fill="{C["cream-soft"]}">{esc(line)}</text></g>'
+            f'<g class="in" style="{d(.2 + j*.08)}"><text x="26" y="{116 + j*20}" font-size="13.5" fill="{C["text-2"]}">{esc(line)}</text></g>'
         )
     b.append(f'<line x1="26" x2="{W-26}" y1="{H-46}" y2="{H-46}" stroke="{C["line"]}"/>')
     x = 26
     for ti, tag in enumerate(p.get("tags", [])):
         w = text_w(tag, 10.5, mono=True) + 16
         b.append(
-            f'<g class="in" style="{d(.4 + ti*.1)}"><rect x="{x:.0f}" y="{H-34}" width="{w:.0f}" height="20" rx="6" fill="{C["forest-raised"]}" stroke="{C["line"]}"/>'
-            f'<text x="{x + w/2:.0f}" y="{H-20}" class="mono" font-size="10.5" fill="{C["sage-light"]}" text-anchor="middle">{esc(tag)}</text></g>'
+            f'<g class="in" style="{d(.4 + ti*.1)}"><rect x="{x:.0f}" y="{H-34}" width="{w:.0f}" height="20" rx="6" fill="{C["surface-2"]}" stroke="{tech(tag)}" stroke-opacity=".55"/>'
+            f'<text x="{x + w/2:.0f}" y="{H-20}" class="mono" font-size="10.5" fill="{tech(tag, C["muted-2"])}" text-anchor="middle">{esc(tag)}</text></g>'
         )
         x += w + 6
     right = []
@@ -690,8 +792,8 @@ def project_card(i, p, data):
     elif p.get("link"):
         right.append("LIVE APP")
     b.append(
-        f'<text x="{W-44}" y="{H-20}" class="mono" font-size="11" fill="{C["sage"]}" text-anchor="end">{esc("  ·  ".join(right))}</text>'
-        f'<text class="nud" x="{W-26}" y="{H-19}" font-size="14" fill="{C["peach"]}" text-anchor="end">↗</text>'
+        f'<text x="{W-44}" y="{H-20}" class="mono" font-size="11" fill="{C["muted"]}" text-anchor="end">{esc("  ·  ".join(right))}</text>'
+        f'<text class="nud" x="{W-26}" y="{H-19}" font-size="14" fill="{acc}" text-anchor="end">↗</text>'
     )
     return svg(W, H, "".join(b), p["title"], p["description"], css)
 
@@ -706,14 +808,16 @@ ICONS = {
 
 def button(c, i=0):
     W, H = 200, 56
+    bc = tech(c["kind"], C["accent"])
     b = [frame(W, H, rx=14)]
     b.append(f'<rect class="shine" x="-60" y="1" width="50" height="{H-2}" fill="url(#sh)"/>')
     b.append(
-        f'<g transform="translate(30 28)"><g class="bob" fill="none" stroke="{C["peach"]}" stroke-width="1.6" '
+        f'<g transform="translate(30 28)"><g class="bob" fill="none" stroke="{bc}" stroke-width="1.6" '
         f'stroke-linecap="round" stroke-linejoin="round">{ICONS[c["kind"]]}</g></g>'
     )
-    b.append(f'<text x="52" y="33" font-size="15" font-weight="600" fill="{C["cream"]}">{esc(c["label"])}</text>')
-    b.append(f'<text class="nud" x="{W-24}" y="34" font-size="15" fill="{C["peach"]}" text-anchor="end">↗</text>')
+    b.append(f'<text x="52" y="33" font-size="15" font-weight="600" fill="{C["text"]}">{esc(c["label"])}</text>')
+    b.append(f'<text class="nud" x="{W-24}" y="34" font-size="15" fill="{bc}" text-anchor="end">↗</text>')
+    b.append(f'<rect x="14" y="{H-3}" width="{W-28}" height="2" rx="1" fill="{bc}" opacity=".7"/>')
     defs = ('<defs><linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
             '<stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
             f'<clipPath id="bc"><rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="14"/></clipPath></defs>')

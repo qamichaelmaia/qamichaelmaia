@@ -1,6 +1,6 @@
 # QA Report: design system do perfil
 
-O perfil é lido como um **relatório de testes**: seções numeradas (`01 — ABOUT`, `02 — TELEMETRY`…), rótulos em fonte mono e um terminal que "roda" a suíte `michael.spec.ts`. A paleta é a mesma da marca @qa.michael (Editorial verde).
+O perfil é lido como um **relatório de testes**: seções numeradas (`01 — ABOUT`, `02 — TELEMETRY`…), rótulos em fonte mono e um terminal que "roda" a suíte `michael.spec.ts`. Base neutra (tema **Carbon**) com o creme e o pêssego da marca @qa.michael, e **cada tecnologia na cor da própria marca**.
 
 ## Como editar
 
@@ -8,25 +8,41 @@ O perfil é lido como um **relatório de testes**: seções numeradas (`01 — A
 |----------------------------------|-----------------------|
 | Textos, stack, projetos, contatos | `profile.json`        |
 | Cores, fontes, raios, animação    | `design/tokens.json`  |
+| Trocar de tema                    | `"theme"` em `profile.json` (`carbon`, `midnight`, `forest`) |
 | Desenho dos componentes           | `generator/build.py`  |
 
 Depois rode `python generator/build.py` (com `GITHUB_TOKEN` para buscar números novos; sem ele, usa `data/github.json`).
 O GitHub Actions roda sozinho todo dia e a cada push nesses arquivos. **Não edite `README.md` nem `assets/` à mão**: eles são gerados.
 
-## Tokens
+## Cores
 
-| Token          | Cor       | Uso |
-|----------------|-----------|-----|
-| `ink`          | `#14281F` | painéis internos (terminal) |
-| `forest`       | `#1E3A2C` | fundo dos cards |
-| `forest-raised`| `#24463A` | tags |
-| `line`         | `#335A47` | bordas e divisórias |
-| `line-strong`  | `#4A7560` | contorno de pílulas |
-| `cream`        | `#F2EDE2` | texto principal |
-| `cream-soft`   | `#D9D3C4` | texto corrido |
-| `sage`         | `#8FA58F` | rótulos, metadados, "passou" |
-| `sage-light`   | `#B9CBB5` | citações, tags |
-| `peach`        | `#E8A87C` | destaque (um por bloco), números de seção, "daily driver" |
+### Temas (base)
+Ficam em `tokens.json → themes`. O ativo é o `carbon`; `midnight` e `forest` estão prontos para troca.
+
+| Token | Carbon | Uso |
+|---|---|---|
+| `ink` | `#0E0E10` | painéis internos (terminal), texto sobre pílula cheia |
+| `surface` | `#18181B` | fundo dos cards |
+| `surface-2` | `#222226` | pílulas e tags |
+| `line` / `line-strong` | `#2D2D33` / `#44444D` | bordas e divisórias |
+| `text` / `text-2` | `#F4F1EA` / `#D5D1C8` | texto principal / corrido (creme da marca) |
+| `muted` / `muted-2` | `#8E8B85` / `#B9B5AD` | rótulos, metadados |
+| `accent` | `#E8A87C` | pêssego da marca: nome, terminal, eyebrow |
+| `glow` | `0.18` | intensidade das manchas de luz coloridas |
+
+### Cores de tecnologia
+`tokens.json → tech` guarda a **cor oficial de cada marca** (Playwright `#2EAD33`, Cypress `#69D3A7`, Appium, Postman, k6, GitHub Actions, linguagens, Email/LinkedIn/WhatsApp…).
+O gerador **não usa o hex cru**: converte para OKLCH e fixa a luminosidade (`tech_l` = 0.80) e o croma máximo (`tech_c` = 0.16) do tema. Assim cada marca mantém o matiz reconhecível, mas todas têm o mesmo "peso" e contraste sobre o fundo escuro. Ferramenta nova sem cor cadastrada cai em `muted`; para colorir, basta adicionar o nome e o hex da marca em `tech`.
+
+### Série de dados
+`data-series` (Cypress → GitHub Actions → k6 → Postman → GraphQL → JavaScript) é a sequência categórica usada em métricas, gráficos, seções (01, 02, 03…), checklist e degradês.
+
+### Onde cada cor aparece
+- **Toolkit:** pílula cheia na cor da marca = uso diário; contorno + ponto = no kit. Título e check do grupo na cor da 1ª ferramenta.
+- **Terminal:** cada teste na cor da sua ferramenta; barra de progresso em degradê dessas cores.
+- **Telemetry:** cada métrica com sua cor; gráfico de contribuições em degradê; donut com a cor real de cada linguagem.
+- **Projetos:** `accent` do projeto em `profile.json` define número, sublinhado, luz da borda e brilho; tags e linguagem nas cores das marcas.
+- **Botões:** cor da marca do canal (Email vermelho, LinkedIn azul, WhatsApp verde).
 
 **Tipografia** (fontes do sistema, porque SVG em `<img>` não carrega fontes externas): sans para títulos e texto (Segoe UI / SF / Helvetica), mono para rótulos e dados (SF Mono / Cascadia / Consolas), serif itálico só na citação.
 Escala: display 68 · métrica 52 · título 21 · corpo 15 · pequeno 13 · rótulo 11,5.
@@ -59,4 +75,4 @@ Entradas usam `rise` (sobe 10 px + fade, 0,7 s) em cascata. Todo elemento tem um
 | `project-N.svg` | 420×196 | Card de projeto (clicável no README, 2 por linha) |
 | `btn-*.svg` | 200×56 | Botão de contato (clicável) |
 
-Regras: um destaque pêssego por bloco; números sempre em mono ou display, nunca no corpo; todo card traz o próprio fundo, então funciona igual no tema claro e no escuro do GitHub.
+Regras: o pêssego é a voz da marca e as cores de tecnologia são informação (nunca decoração solta); números sempre em mono ou display, nunca no corpo; todo card traz o próprio fundo, então funciona igual no tema claro e no escuro do GitHub.
