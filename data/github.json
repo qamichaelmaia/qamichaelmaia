@@ -1,0 +1,578 @@
+{
+ "synced": "2026-12-13",
+ "repos": 59,
+ "stars": 7,
+ "contributions": 196,
+ "weeks": [
+  [
+   "2025-12-14",
+   2
+  ],
+  [
+   "2025-12-21",
+   0
+  ],
+  [
+   "2025-12-28",
+   0
+  ],
+  [
+   "2026-01-04",
+   0
+  ],
+  [
+   "2026-01-11",
+   4
+  ],
+  [
+   "2026-01-18",
+   4
+  ],
+  [
+   "2026-01-25",
+   4
+  ],
+  [
+   "2026-02-01",
+   1
+  ],
+  [
+   "2026-02-08",
+   1
+  ],
+  [
+   "2026-02-15",
+   9
+  ],
+  [
+   "2026-02-22",
+   8
+  ],
+  [
+   "2026-03-01",
+   0
+  ],
+  [
+   "2026-03-08",
+   4
+  ],
+  [
+   "2026-03-15",
+   2
+  ],
+  [
+   "2026-03-22",
+   0
+  ],
+  [
+   "2026-03-29",
+   0
+  ],
+  [
+   "2026-04-05",
+   0
+  ],
+  [
+   "2026-04-12",
+   0
+  ],
+  [
+   "2026-04-19",
+   0
+  ],
+  [
+   "2026-04-26",
+   2
+  ],
+  [
+   "2026-05-03",
+   4
+  ],
+  [
+   "2026-05-10",
+   1
+  ],
+  [
+   "2026-05-17",
+   1
+  ],
+  [
+   "2026-05-24",
+   2
+  ],
+  [
+   "2026-05-31",
+   0
+  ],
+  [
+   "2026-06-07",
+   5
+  ],
+  [
+   "2026-06-14",
+   0
+  ],
+  [
+   "2026-06-21",
+   1
+  ],
+  [
+   "2026-06-28",
+   1
+  ],
+  [
+   "2026-07-05",
+   1
+  ],
+  [
+   "2026-07-12",
+   0
+  ],
+  [
+   "2026-07-19",
+   3
+  ],
+  [
+   "2026-07-26",
+   21
+  ],
+  [
+   "2026-08-02",
+   4
+  ],
+  [
+   "2026-08-09",
+   4
+  ],
+  [
+   "2026-08-16",
+   4
+  ],
+  [
+   "2026-08-23",
+   5
+  ],
+  [
+   "2026-08-30",
+   8
+  ],
+  [
+   "2026-09-06",
+   0
+  ],
+  [
+   "2026-09-13",
+   0
+  ],
+  [
+   "2026-09-20",
+   11
+  ],
+  [
+   "2026-09-27",
+   2
+  ],
+  [
+   "2026-10-04",
+   1
+  ],
+  [
+   "2026-10-11",
+   0
+  ],
+  [
+   "2026-10-18",
+   0
+  ],
+  [
+   "2026-10-25",
+   13
+  ],
+  [
+   "2026-11-01",
+   0
+  ],
+  [
+   "2026-11-08",
+   2
+  ],
+  [
+   "2026-11-15",
+   12
+  ],
+  [
+   "2026-11-22",
+   3
+  ],
+  [
+   "2026-11-29",
+   19
+  ],
+  [
+   "2026-12-06",
+   1
+  ],
+  [
+   "2026-12-13",
+   22
+  ]
+ ],
+ "prs": 17,
+ "followers": 54,
+ "repo_info": {
+  "link-in-bio": {
+   "stars": 0,
+   "pushed": "2026-12-13",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/link-in-bio"
+  },
+  "qamichaelmaia": {
+   "stars": 0,
+   "pushed": "2026-12-13",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/qamichaelmaia"
+  },
+  "garimpo-setup-config": {
+   "stars": 0,
+   "pushed": "2026-11-11",
+   "language": "Python",
+   "url": "https://github.com/qamichaelmaia/garimpo-setup-config"
+  },
+  "qa-testing-mcp": {
+   "stars": 0,
+   "pushed": "2026-09-23",
+   "language": "TypeScript",
+   "url": "https://github.com/qamichaelmaia/qa-testing-mcp"
+  },
+  "robotfleet-api": {
+   "stars": 0,
+   "pushed": "2026-09-22",
+   "language": "TypeScript",
+   "url": "https://github.com/qamichaelmaia/robotfleet-api"
+  },
+  "projecao-qa-sdet": {
+   "stars": 0,
+   "pushed": "2026-07-28",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/projecao-qa-sdet"
+  },
+  "qamichaelmaia-test": {
+   "stars": 0,
+   "pushed": "2026-02-24",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/qamichaelmaia-test"
+  },
+  "qa-playground-playwright": {
+   "stars": 0,
+   "pushed": "2026-02-21",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/qa-playground-playwright"
+  },
+  "playwright-zombieplus": {
+   "stars": 0,
+   "pushed": "2025-12-08",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/playwright-zombieplus"
+  },
+  "web-automation-test": {
+   "stars": 0,
+   "pushed": "2025-05-08",
+   "language": "Python",
+   "url": "https://github.com/qamichaelmaia/web-automation-test"
+  },
+  "qamichael-portfolio": {
+   "stars": 3,
+   "pushed": "2025-04-22",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/qamichael-portfolio"
+  },
+  "api-test-automation": {
+   "stars": 3,
+   "pushed": "2025-04-18",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/api-test-automation"
+  },
+  "qa-challenge": {
+   "stars": 0,
+   "pushed": "2025-04-15",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/qa-challenge"
+  },
+  "mongodb-catalog": {
+   "stars": 0,
+   "pushed": "2025-04-06",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/mongodb-catalog"
+  },
+  "robot-framework-test": {
+   "stars": 0,
+   "pushed": "2025-04-06",
+   "language": "RobotFramework",
+   "url": "https://github.com/qamichaelmaia/robot-framework-test"
+  },
+  "python-web-scrapinh": {
+   "stars": 0,
+   "pushed": "2025-04-03",
+   "language": "Jupyter Notebook",
+   "url": "https://github.com/qamichaelmaia/python-web-scrapinh"
+  },
+  "weather-app-api": {
+   "stars": 0,
+   "pushed": "2025-03-28",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/weather-app-api"
+  },
+  "apitest": {
+   "stars": 0,
+   "pushed": "2025-03-17",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/apitest"
+  },
+  "application-mobile-test": {
+   "stars": 1,
+   "pushed": "2025-01-03",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/application-mobile-test"
+  },
+  "reactnative-website": {
+   "stars": 0,
+   "pushed": "2024-12-30",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/reactnative-website"
+  },
+  "cypress-automationexercise": {
+   "stars": 0,
+   "pushed": "2024-12-27",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/cypress-automationexercise"
+  },
+  "languages-and-frameworks": {
+   "stars": 0,
+   "pushed": "2024-12-17",
+   "language": "Python",
+   "url": "https://github.com/qamichaelmaia/languages-and-frameworks"
+  },
+  "pytest-playwright": {
+   "stars": 0,
+   "pushed": "2024-12-17",
+   "language": "Python",
+   "url": "https://github.com/qamichaelmaia/pytest-playwright"
+  },
+  "csharp-api": {
+   "stars": 0,
+   "pushed": "2024-12-17",
+   "language": "C#",
+   "url": "https://github.com/qamichaelmaia/csharp-api"
+  },
+  "crowdtest-web": {
+   "stars": 0,
+   "pushed": "2024-12-09",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/crowdtest-web"
+  },
+  "boas-praticas-estudo": {
+   "stars": 0,
+   "pushed": "2024-11-28",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/boas-praticas-estudo"
+  },
+  "OrangeHRM-automation_test": {
+   "stars": 0,
+   "pushed": "2024-10-28",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/OrangeHRM-automation_test"
+  },
+  "test-e2e-ebac-shop": {
+   "stars": 0,
+   "pushed": "2024-10-17",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/test-e2e-ebac-shop"
+  },
+  "TCC-EBAC-QE": {
+   "stars": 0,
+   "pushed": "2024-10-16",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/TCC-EBAC-QE"
+  },
+  "completionproject": {
+   "stars": 0,
+   "pushed": "2024-10-16",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/completionproject"
+  },
+  "test-mobile-ebac-shop": {
+   "stars": 0,
+   "pushed": "2024-10-15",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/test-mobile-ebac-shop"
+  },
+  "secutity-test-sql-nosql": {
+   "stars": 0,
+   "pushed": "2024-10-15",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/secutity-test-sql-nosql"
+  },
+  "database-sql": {
+   "stars": 0,
+   "pushed": "2024-10-14",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/database-sql"
+  },
+  "ios-testing-application": {
+   "stars": 0,
+   "pushed": "2024-10-11",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/ios-testing-application"
+  },
+  "performance-test-k6": {
+   "stars": 0,
+   "pushed": "2024-10-11",
+   "language": "TypeScript",
+   "url": "https://github.com/qamichaelmaia/performance-test-k6"
+  },
+  "api-automation-pactumjs-graphql": {
+   "stars": 0,
+   "pushed": "2024-10-08",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/api-automation-pactumjs-graphql"
+  },
+  "suit-test-pageobjects-appaction": {
+   "stars": 0,
+   "pushed": "2024-10-07",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/suit-test-pageobjects-appaction"
+  },
+  "ui-with-cypress": {
+   "stars": 0,
+   "pushed": "2024-10-07",
+   "language": "HTML",
+   "url": "https://github.com/qamichaelmaia/ui-with-cypress"
+  },
+  "api-automation-graphql-pactumjs": {
+   "stars": 0,
+   "pushed": "2024-10-07",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/api-automation-graphql-pactumjs"
+  },
+  "tool-justification": {
+   "stars": 0,
+   "pushed": "2024-10-07",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/tool-justification"
+  },
+  "api-automation": {
+   "stars": 0,
+   "pushed": "2024-04-16",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/api-automation"
+  },
+  "programacao-estruturada-csharp": {
+   "stars": 0,
+   "pushed": "2024-04-01",
+   "language": "C#",
+   "url": "https://github.com/qamichaelmaia/programacao-estruturada-csharp"
+  },
+  "EBAC-QA": {
+   "stars": 0,
+   "pushed": "2024-03-14",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/EBAC-QA"
+  },
+  "unit-test": {
+   "stars": 0,
+   "pushed": "2023-08-09",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/unit-test"
+  },
+  "implementationtask": {
+   "stars": 0,
+   "pushed": "2023-08-08",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/implementationtask"
+  },
+  "programming-logic": {
+   "stars": 0,
+   "pushed": "2023-08-08",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/programming-logic"
+  },
+  "custom-table-sql": {
+   "stars": 0,
+   "pushed": "2023-08-03",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/custom-table-sql"
+  },
+  "test-plan": {
+   "stars": 0,
+   "pushed": "2023-08-02",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/test-plan"
+  },
+  "Test-Plan-Google": {
+   "stars": 0,
+   "pushed": "2023-07-26",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/Test-Plan-Google"
+  },
+  "test-mobile-wdio": {
+   "stars": 0,
+   "pushed": "2023-07-24",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/test-mobile-wdio"
+  },
+  "test-serverest-postman": {
+   "stars": 0,
+   "pushed": "2023-05-15",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/test-serverest-postman"
+  },
+  "teste-automatizado": {
+   "stars": 0,
+   "pushed": "2023-05-10",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/teste-automatizado"
+  },
+  "teste-ebac-ui": {
+   "stars": 0,
+   "pushed": "2023-04-22",
+   "language": "JavaScript",
+   "url": "https://github.com/qamichaelmaia/teste-ebac-ui"
+  },
+  "aula-cinco-git": {
+   "stars": 0,
+   "pushed": "2023-04-10",
+   "language": "HTML",
+   "url": "https://github.com/qamichaelmaia/aula-cinco-git"
+  },
+  "aula-git": {
+   "stars": 0,
+   "pushed": "2023-04-10",
+   "language": "HTML",
+   "url": "https://github.com/qamichaelmaia/aula-git"
+  },
+  "Criterios-aceitacao-Gherkin": {
+   "stars": 0,
+   "pushed": "2023-04-06",
+   "language": "Gherkin",
+   "url": "https://github.com/qamichaelmaia/Criterios-aceitacao-Gherkin"
+  },
+  "Exercicio_html_css-basico": {
+   "stars": 0,
+   "pushed": "2023-04-05",
+   "language": "HTML",
+   "url": "https://github.com/qamichaelmaia/Exercicio_html_css-basico"
+  },
+  "exercicios-ebac": {
+   "stars": 0,
+   "pushed": "2023-02-13",
+   "language": null,
+   "url": "https://github.com/qamichaelmaia/exercicios-ebac"
+  },
+  "Cartorioebac": {
+   "stars": 0,
+   "pushed": "2023-02-04",
+   "language": "C",
+   "url": "https://github.com/qamichaelmaia/Cartorioebac"
+  }
+ }
+}

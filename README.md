@@ -1,63 +1,22 @@
-<div align="center">
-  <img src="./assets/generated/galaxy-header.svg" width="850" alt="Galaxy Header"/>
-</div>
+<!-- Gerado por generator/build.py — edite profile.json e design/tokens.json, não este arquivo. -->
+<p align="center"><img src="./assets/hero.svg" width="100%" alt="Michael Maia — QA ENGINEER · SDET · MENTOR"/></p>
 
-<div align="center">
-  <img src="./assets/generated/stats-card.svg" width="850" alt="Telemetry Stats"/>
-</div>
+<p align="center"><img src="./assets/about.svg" width="100%" alt="About: Software Quality Engineer (EBAC) and Systems Analyst (FACINT) with 4+ years in QA. I lead the technical QA front at Checkmob, a web and mobile platform for field teams. Before that: Pris (BTG Pactual group), Pipoca Ágil and Crowdtest, testing for brands like Serasa, Natura, C&amp;A and Meu Patrocínio."/></p>
 
-<div align="center">
-  <img src="./assets/generated/tech-stack.svg" width="850" alt="QA and Automation Stack"/>
-</div>
+<p align="center"><img src="./assets/stats.svg" width="100%" alt="GitHub stats and languages"/></p>
 
-<div align="center">
-  <img src="./assets/generated/projects-constellation.svg" width="850" alt="Featured QA Projects"/>
-</div>
+<p align="center"><img src="./assets/stack.svg" width="100%" alt="Toolkit: E2E &amp; UI: Playwright, Cypress, Selenium, Robot Framework; Mobile: Appium, WebdriverIO; API &amp; Contract: Postman, PactumJS, GraphQL, REST; Performance: k6, JMeter; CI / CD: GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Docker; Languages: JavaScript, TypeScript, Python, Java, C#, Ruby; Data: SQL Server, MySQL, MongoDB; Workflow: Jira, Azure Boards, Qase, Zephyr, ClickUp, Scrum, Kanban"/></p>
 
-## Bio
-
-I hold a degree in Software Quality Engineering (EBAC) and a degree in Systems Analysis and Development (FACINT). With 4+ years of experience, I currently lead the technical QA front at Checkmob, a web/mobile platform for field team management.
-
-I also have previous experience at Pris (BTG Pactual group), Pipoca Agil, and Crowdtest, working with test planning, manual testing, automation, and usability testing for brands such as Serasa, Natura, C&A, and Meu Patrocinio.
-
-## Specializations
-
-- QA Engineering and SDET practices
-- Exploratory testing
-- Functional, security, and unit testing
-- Web, mobile, and API test automation
-- Performance testing
-- QA mentoring for less experienced professionals
-
-## Technologies and Tools
-
-- Automation tools: Playwright, Appium, Cypress, Selenium, Robot Framework, Postman, Docker, Zapier
-- CI/CD: Azure DevOps, GitLab CI, GitHub Actions, Jenkins
-- Languages for automation: JavaScript, Python, Ruby, C#, Java
-- API testing: Postman, GraphQL, PactumJS, Cypress CRUD
-- Database testing: SQL Server, MySQL, MongoDB, SakilaDB
-- Performance testing: k6, JMeter
-- Management and quality workflow: Azure DevOps, ClickUp, Jira, Trello, Qase, Zephyr
-- Methodologies: Scrum, Kanban
-- Test design patterns: Page Object Model, Custom Commands
-
-## Connect with Me
+<p align="center"><img src="./assets/section-projects.svg" width="100%" alt="Selected work"/></p>
 
 <p align="center">
-  <a href="mailto:contatomichaelmaia@gmail.com">
-    <img src="https://img.shields.io/badge/Email-404040?style=for-the-badge&logo=gmail&logoColor=red">
-  </a>
-  <a href="https://www.linkedin.com/in/qamichael/">
-    <img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white">
-  </a>
-  <a href="https://wa.me/5571999348625">
-    <img src="https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white">
-  </a>
-  <a href="https://playground-for-qa.vercel.app/autor">
-    <img src="https://img.shields.io/badge/Portfólio-000000?style=for-the-badge&logo=vercel&logoColor=white">
-  </a>
+<a href="https://playground-for-qa.vercel.app"><img src="./assets/project-1.svg" width="49%" alt="QA Playground: Practice platform for QAs: real UI scenarios, levelled automation challenges and a CTFL mock exam."/></a> <a href="https://github.com/qamichaelmaia/qa-testing-mcp"><img src="./assets/project-2.svg" width="49%" alt="QA Testing MCP: MCP server with QA tools for any AI IDE: user story analysis, test strategy and test case generation."/></a>
+<a href="https://github.com/qamichaelmaia/robotfleet-api"><img src="./assets/project-3.svg" width="49%" alt="Robot Fleet API: Public practice API for QAs: contract, performance and security testing on a realistic robot fleet domain."/></a> <a href="https://github.com/qamichaelmaia/api-test-automation"><img src="./assets/project-4.svg" width="49%" alt="API Test Automation: Automated API suites for OpenWeather and SpaceX, covering status, schema and business rules."/></a>
+<a href="https://github.com/qamichaelmaia/application-mobile-test"><img src="./assets/project-5.svg" width="49%" alt="Mobile App Testing: End-to-end mobile flow — login, product selection and checkout — with WebdriverIO, Appium and Allure."/></a> <a href="https://github.com/qamichaelmaia/playwright-zombieplus"><img src="./assets/project-6.svg" width="49%" alt="ZombiePlus E2E: Playwright E2E suite for a movie catalog app: login, leads and movie management, built on Page Objects."/></a>
 </p>
 
-## License
+<p align="center"><img src="./assets/section-connect.svg" width="100%" alt="Connect"/></p>
 
-This project is licensed under the MIT License.
+<p align="center">
+<a href="mailto:contatomichaelmaia@gmail.com"><img src="./assets/btn-email.svg" width="24%" alt="Email"/></a> <a href="https://www.linkedin.com/in/qamichael/"><img src="./assets/btn-linkedin.svg" width="24%" alt="LinkedIn"/></a> <a href="https://wa.me/5571999348625"><img src="./assets/btn-whatsapp.svg" width="24%" alt="WhatsApp"/></a> <a href="https://playground-for-qa.vercel.app/autor"><img src="./assets/btn-web.svg" width="24%" alt="Portfolio"/></a>
+</p>

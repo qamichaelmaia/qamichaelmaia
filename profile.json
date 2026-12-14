@@ -1,0 +1,57 @@
+{
+  "username": "qamichaelmaia",
+  "hero": {
+    "eyebrow": "QA ENGINEER · SDET · MENTOR",
+    "first_name": "Michael",
+    "last_name": "Maia",
+    "tagline": "Leading technical QA at Checkmob. 4+ years making web, mobile and APIs worth trusting.",
+    "meta": ["Bahia, Brazil", "EBAC · FACINT", "PT / EN"],
+    "spec_file": "michael.spec.ts",
+    "command": "npx playwright test --profile",
+    "checks": [
+      ["web e2e · Playwright / Cypress", "1.2s"],
+      ["mobile · Appium / WebdriverIO", "0.9s"],
+      ["api · contracts & CRUD", "0.4s"],
+      ["performance · k6 / JMeter", "2.1s"],
+      ["ci · GitHub Actions / Azure", "0.6s"]
+    ]
+  },
+  "about": {
+    "bio": "Software Quality Engineer (EBAC) and Systems Analyst (FACINT) with 4+ years in QA. I lead the technical QA front at Checkmob, a web and mobile platform for field teams. Before that: Pris (BTG Pactual group), Pipoca Ágil and Crowdtest, testing for brands like Serasa, Natura, C&A and Meu Patrocínio.",
+    "focus": [
+      "QA engineering & SDET practices",
+      "Exploratory testing",
+      "Functional, security & unit testing",
+      "Web, mobile & API automation",
+      "Performance testing",
+      "Mentoring junior QAs"
+    ],
+    "quote": "Master valuable skills and be smarter than the competition.",
+    "quote_author": "Scott H. Young"
+  },
+  "stack": [
+    { "group": "E2E & UI", "items": ["Playwright", "Cypress", "Selenium", "Robot Framework"], "core": ["Playwright", "Cypress"] },
+    { "group": "Mobile", "items": ["Appium", "WebdriverIO"], "core": ["Appium"] },
+    { "group": "API & Contract", "items": ["Postman", "PactumJS", "GraphQL", "REST"], "core": ["Postman"] },
+    { "group": "Performance", "items": ["k6", "JMeter"], "core": ["k6"] },
+    { "group": "CI / CD", "items": ["GitHub Actions", "Azure DevOps", "GitLab CI", "Jenkins", "Docker"], "core": ["GitHub Actions", "Azure DevOps"] },
+    { "group": "Languages", "items": ["JavaScript", "TypeScript", "Python", "Java", "C#", "Ruby"], "core": ["JavaScript", "TypeScript"] },
+    { "group": "Data", "items": ["SQL Server", "MySQL", "MongoDB"], "core": [] },
+    { "group": "Workflow", "items": ["Jira", "Azure Boards", "Qase", "Zephyr", "ClickUp", "Scrum", "Kanban"], "core": ["Jira"] }
+  ],
+  "projects": [
+    { "repo": "playground-for-qa", "title": "QA Playground", "description": "Practice platform for QAs: real UI scenarios, levelled automation challenges and a CTFL mock exam.", "tags": ["Next.js", "Playwright"], "link": "https://playground-for-qa.vercel.app", "language": "TypeScript" },
+    { "repo": "qa-testing-mcp", "title": "QA Testing MCP", "description": "MCP server with QA tools for any AI IDE: user story analysis, test strategy and test case generation.", "tags": ["MCP", "AI"] },
+    { "repo": "robotfleet-api", "title": "Robot Fleet API", "description": "Public practice API for QAs: contract, performance and security testing on a realistic robot fleet domain.", "tags": ["API", "Contract"] },
+    { "repo": "api-test-automation", "title": "API Test Automation", "description": "Automated API suites for OpenWeather and SpaceX, covering status, schema and business rules.", "tags": ["Cypress", "API"] },
+    { "repo": "application-mobile-test", "title": "Mobile App Testing", "description": "End-to-end mobile flow — login, product selection and checkout — with WebdriverIO, Appium and Allure.", "tags": ["Appium", "WDIO"] },
+    { "repo": "playwright-zombieplus", "title": "ZombiePlus E2E", "description": "Playwright E2E suite for a movie catalog app: login, leads and movie management, built on Page Objects.", "tags": ["Playwright", "POM"] }
+  ],
+  "contact": [
+    { "kind": "email", "label": "Email", "href": "mailto:contatomichaelmaia@gmail.com" },
+    { "kind": "linkedin", "label": "LinkedIn", "href": "https://www.linkedin.com/in/qamichael/" },
+    { "kind": "whatsapp", "label": "WhatsApp", "href": "https://wa.me/5571999348625" },
+    { "kind": "web", "label": "Portfolio", "href": "https://playground-for-qa.vercel.app/autor" }
+  ],
+  "languages_exclude": ["HTML", "CSS", "SCSS", "Shell", "Makefile", "Dockerfile"]
+}
